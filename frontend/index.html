@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanCloud</title>
+  <meta name="description" content="PlanCloud — a fast, calm, Google-inspired hybrid search engine with local SQLite FTS5 indexing, PageRank, web crawling, and live web metasearch." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M36 22a6 6 0 0 1 5.6-5.98A9 9 0 0 1 58.6 19a6.5 6.5 0 0 1-.6 12.96H36z' fill='%2393c5fd'/%3E%3Cpath d='M16 39h30a9 9 0 0 0 1.4-17.89A13 13 0 0 0 22.8 18 10.5 10.5 0 0 0 16 39z' fill='%231a73e8'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="view-home">
+  <!-- ======================= HOME VIEW ======================= -->
+  <div id="home-view" class="home-shell">
+    <header class="home-topbar">
+      <div class="topbar-left">
+        <button type="button" class="nav-link" id="home-about-btn">About</button>
+        <button type="button" class="nav-link" id="home-index-btn">Index Console</button>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="nav-link" id="home-docs-link">Docs</button>
+        <button type="button" class="nav-link" id="home-images-link">Images</button>
+        <button type="button" class="icon-btn" id="home-theme-btn" title="Toggle light/dark theme" aria-label="Toggle theme"></button>
+        <button type="button" class="icon-btn" id="home-apps-btn" title="PlanCloud apps" aria-label="PlanCloud apps">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+            <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+            <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+          </svg>
+        </button>
+        <button type="button" class="avatar-btn" id="home-avatar-btn" title="Workspace Index & Stats" aria-label="Workspace stats">P</button>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <div class="brand-lockup">
+        <svg class="cloud-emblem cloud-emblem-lg" viewBox="0 0 140 86" fill="none" aria-hidden="true">
+          <!-- Back smaller cloud partially hidden behind the big cloud -->
+          <path class="cloud-back" d="M74 53h46a13 13 0 0 0 2.1-25.83A18 18 0 0 0 88.2 21.5 14.5 14.5 0 0 0 74 53Z" />
+          <!-- Front big cloud -->
+          <path class="cloud-front" d="M27 77h64a19 19 0 0 0 3.2-37.73A27 27 0 0 0 42.3 33.4 22 22 0 0 0 27 77Z" />
+        </svg>
+        <h1 class="wordmark wordmark-lg" aria-label="PlanCloud">PlanCloud</h1>
+      </div>
+
+      <form id="home-search-form" class="search-wrap search-wrap-lg" role="search" autocomplete="off">
+        <div class="search-pill" id="home-search-pill">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>
+            </svg>
+          </span>
+          <input
+            id="home-search-input"
+            type="text"
+            placeholder="Search PlanCloud or type an operator like site:plancloud.dev"
+            aria-label="Search PlanCloud"
+            aria-autocomplete="list"
+            aria-controls="home-suggestions"
+            autofocus
+          />
+          <button type="button" class="pill-action clear-btn hidden" id="home-clear-btn" title="Clear" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+          <button type="button" class="pill-action mic-btn" id="home-mic-btn" title="Search by voice" aria-label="Search by voice">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/>
+            </svg>
+          </button>
+          <button type="button" class="pill-action op-btn" id="home-crawl-shortcut" title="Crawl URL or add document (Ctrl+K)" aria-label="Open index console">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+          </button>
+        </div>
+        <ul id="home-suggestions" class="suggestions-list hidden" role="listbox"></ul>
+
+        <div class="home-buttons">
+          <button type="submit" class="g-btn" id="btn-plancloud-search">PlanCloud Search</button>
+          <button type="button" class="g-btn" id="btn-feeling-lucky">I'm Feeling Lucky</button>
+        </div>
+      </form>
+
+      <div class="home-quick-row">
+        <span class="quick-label">Try:</span>
+        <button type="button" class="quick-chip" data-query="plancloud">plancloud</button>
+        <button type="button" class="quick-chip" data-query="bm25">bm25</button>
+        <button type="button" class="quick-chip" data-query="cloud architecture">cloud architecture</button>
+        <button type="button" class="quick-chip" data-query="type:docs">type:docs</button>
+        <button type="button" class="quick-chip" data-query="roadmap">roadmap</button>
+      </div>
+    </main>
+
+    <footer class="home-footer">
+      <div class="footer-row footer-row-top">
+        <span id="home-index-summary">Loading PlanCloud index…</span>
+        <div class="mode-inline">
+          <span>Search mode:</span>
+          <button type="button" class="mode-link active" data-mode="local">Local</button>
+          <button type="button" class="mode-link" data-mode="hybrid">Hybrid</button>
+          <button type="button" class="mode-link" data-mode="web">Live Web</button>
+        </div>
+      </div>
+      <div class="footer-row">
+        <div class="footer-links">
+          <button type="button" class="footer-link" id="footer-operators-btn">Search Operators</button>
+          <button type="button" class="footer-link" id="footer-crawler-btn">Web Crawler</button>
+          <button type="button" class="footer-link" id="footer-upload-btn">Upload Notes</button>
+        </div>
+        <div class="footer-links">
+          <span class="kbd-hint"><kbd>/</kbd> Search · <kbd>Ctrl+K</kbd> Console</span>
+          <button type="button" class="footer-link" id="footer-stats-btn">Stats</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================= RESULTS VIEW ======================= -->
+  <div id="results-view" class="results-shell hidden">
+    <header class="serp-header">
+      <div class="serp-header-top">
+        <button type="button" class="serp-brand" id="serp-logo-btn" aria-label="PlanCloud home">
+          <svg class="cloud-emblem cloud-emblem-sm" viewBox="0 0 140 86" fill="none" aria-hidden="true">
+            <path class="cloud-back" d="M74 53h46a13 13 0 0 0 2.1-25.83A18 18 0 0 0 88.2 21.5 14.5 14.5 0 0 0 74 53Z" />
+            <path class="cloud-front" d="M27 77h64a19 19 0 0 0 3.2-37.73A27 27 0 0 0 42.3 33.4 22 22 0 0 0 27 77Z" />
+          </svg>
+          <span class="wordmark wordmark-sm">PlanCloud</span>
+        </button>
+
+        <form id="serp-search-form" class="search-wrap search-wrap-sm" role="search" autocomplete="off">
+          <div class="search-pill" id="serp-search-pill">
+            <input
+              id="serp-search-input"
+              type="text"
+              placeholder="Search PlanCloud…"
+              aria-label="Search PlanCloud"
+              aria-autocomplete="list"
+              aria-controls="serp-suggestions"
+            />
+            <button type="button" class="pill-action clear-btn hidden" id="serp-clear-btn" title="Clear" aria-label="Clear search">
+              <svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+            <span class="pill-divider" aria-hidden="true"></span>
+            <button type="button" class="pill-action mic-btn" id="serp-mic-btn" title="Search by voice" aria-label="Search by voice">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/>
+              </svg>
+            </button>
+            <button type="submit" class="pill-action submit-search-btn" title="Search" aria-label="Submit search">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+                <circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>
+              </svg>
+            </button>
+          </div>
+          <ul id="serp-suggestions" class="suggestions-list hidden" role="listbox"></ul>
+        </form>
+
+        <div class="serp-actions">
+          <div class="segmented-mode" role="group" aria-label="Search source mode">
+            <button type="button" class="seg-btn active" data-mode="local" title="Local SQLite FTS5 Index">Local</button>
+            <button type="button" class="seg-btn" data-mode="hybrid" title="Local Index + Live Wikipedia">Hybrid</button>
+            <button type="button" class="seg-btn" data-mode="web" title="Live Wikipedia Search">Web</button>
+          </div>
+          <button type="button" class="icon-btn" id="serp-theme-btn" title="Toggle theme" aria-label="Toggle theme"></button>
+          <button type="button" class="icon-btn" id="serp-apps-btn" title="PlanCloud apps" aria-label="PlanCloud apps">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
+              <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+              <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+              <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+            </svg>
+          </button>
+          <button type="button" class="avatar-btn" id="serp-avatar-btn" title="Index Console" aria-label="Open index console">P</button>
+        </div>
+      </div>
+
+      <nav class="serp-tabs-bar" aria-label="Search categories">
+        <div class="serp-tabs" id="serp-tabs">
+          <button type="button" class="serp-tab active" data-category="all">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            All <span class="tab-count" id="cnt-all"></span>
+          </button>
+          <button type="button" class="serp-tab" data-category="images">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 8"/></svg>
+            Images <span class="tab-count" id="cnt-images"></span>
+          </button>
+          <button type="button" class="serp-tab" data-category="news">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h14v14H6a2 2 0 0 1-2-2V5z"/><path d="M18 9h2v8a2 2 0 0 1-2 2"/><line x1="8" y1="9" x2="14" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg>
+            News <span class="tab-count" id="cnt-news"></span>
+          </button>
+          <button type="button" class="serp-tab" data-category="docs">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+            Docs <span class="tab-count" id="cnt-docs"></span>
+          </button>
+          <button type="button" class="serp-tab" data-category="notes">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Notes <span class="tab-count" id="cnt-notes"></span>
+          </button>
+          <button type="button" class="serp-tab" data-category="web">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg>
+            Web <span class="tab-count" id="cnt-web"></span>
+          </button>
+          <button type="button" class="tools-toggle" id="tools-toggle-btn" aria-expanded="false">Tools</button>
+        </div>
+      </nav>
+
+      <div id="tools-bar" class="tools-bar hidden">
+        <div class="tools-inner">
+          <label class="tool-control">
+            <span>Sort:</span>
+            <select id="sort-select">
+              <option value="relevance">Relevance (BM25 + PageRank)</option>
+              <option value="newest">Most recent</option>
+              <option value="title">Title (A–Z)</option>
+            </select>
+          </label>
+          <label class="tool-control">
+            <span>Site:</span>
+            <select id="domain-select">
+              <option value="">Any domain</option>
+            </select>
+          </label>
+          <button type="button" class="tool-chip" id="op-exact-btn">Exact phrase</button>
+          <button type="button" class="tool-chip" id="clear-filters-btn">Clear filters</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="serp-main">
+      <div class="serp-column">
+        <div id="result-stats" class="result-stats"></div>
+        <div id="web-notice" class="notice-banner hidden"></div>
+        <div id="did-you-mean" class="dym-banner hidden"></div>
+        <div id="results-container" class="results-list"></div>
+        <div id="related-section" class="related-section hidden">
+          <h2 class="related-heading">Related searches</h2>
+          <div id="related-chips" class="related-grid"></div>
+        </div>
+        <nav id="pagination" class="pagination hidden" aria-label="Search results pagination"></nav>
+      </div>
+
+      <aside id="knowledge-panel" class="knowledge-panel hidden" aria-label="Knowledge panel"></aside>
+    </main>
+
+    <footer class="serp-footer">
+      <span>PlanCloud Search · Transparent BM25 + PageRank</span>
+      <div class="footer-links">
+        <button type="button" class="footer-link" id="serp-console-btn">Index &amp; Crawler</button>
+        <button type="button" class="footer-link" id="serp-operators-btn">Operators</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ======================= APP LAUNCHER POPOVER ======================= -->
+  <div id="apps-popover" class="apps-popover hidden" role="menu">
+    <button type="button" class="app-tile" data-action="home">
+      <span class="tile-icon c-bg-b">P</span><span>Search</span>
+    </button>
+    <button type="button" class="app-tile" data-action="images">
+      <span class="tile-icon c-bg-r">I</span><span>Images</span>
+    </button>
+    <button type="button" class="app-tile" data-action="news">
+      <span class="tile-icon c-bg-y">N</span><span>News</span>
+    </button>
+    <button type="button" class="app-tile" data-action="docs">
+      <span class="tile-icon c-bg-g">D</span><span>Docs</span>
+    </button>
+    <button type="button" class="app-tile" data-action="crawler">
+      <span class="tile-icon c-bg-b">C</span><span>Crawler</span>
+    </button>
+    <button type="button" class="app-tile" data-action="add-note">
+      <span class="tile-icon c-bg-g">+</span><span>Add Note</span>
+    </button>
+    <button type="button" class="app-tile" data-action="upload">
+      <span class="tile-icon c-bg-y">↑</span><span>Upload</span>
+    </button>
+    <button type="button" class="app-tile" data-action="stats">
+      <span class="tile-icon c-bg-r">S</span><span>Stats</span>
+    </button>
+    <button type="button" class="app-tile" data-action="operators">
+      <span class="tile-icon c-bg-b">?</span><span>Syntax</span>
+    </button>
+  </div>
+
+  <!-- ======================= INDEX & CRAWLER CONSOLE MODAL ======================= -->
+  <div id="console-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="console-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="console-title">PlanCloud Index Console</h2>
+          <p class="modal-sub">Crawl live pages, add private notes, upload files, and inspect PageRank stats.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="console-modal" aria-label="Close">✕</button>
+      </div>
+
+      <div class="modal-tabs" role="tablist">
+        <button type="button" class="modal-tab active" data-mtab="crawler">Web Crawler</button>
+        <button type="button" class="modal-tab" data-mtab="add">Add Note / Doc</button>
+        <button type="button" class="modal-tab" data-mtab="upload">Upload File</button>
+        <button type="button" class="modal-tab" data-mtab="manage">Indexed Pages</button>
+        <button type="button" class="modal-tab" data-mtab="stats">Stats &amp; Graph</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Crawler Tab -->
+        <section id="mtab-crawler" class="mtab-panel">
+          <form id="crawl-form" class="console-form">
+            <label class="field">
+              <span>Seed URL</span>
+              <input id="crawl-url" type="url" placeholder="https://example.com" required />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Max pages (1–25)</span>
+                <input id="crawl-max-pages" type="number" min="1" max="25" value="5" />
+              </label>
+              <label class="field">
+                <span>Crawl depth (0–2)</span>
+                <input id="crawl-max-depth" type="number" min="0" max="2" value="1" />
+              </label>
+            </div>
+            <div class="check-row">
+              <label><input id="crawl-same-domain" type="checkbox" checked /> Stay on same domain</label>
+              <label><input id="crawl-robots" type="checkbox" checked /> Respect robots.txt</label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn" id="crawl-submit-btn">Start Crawl &amp; Index</button>
+              <span id="crawl-status" class="status-text"></span>
+            </div>
+          </form>
+          <div id="crawl-output" class="crawl-log hidden"></div>
+          <div class="console-subhead">Recent crawl jobs</div>
+          <div id="crawl-jobs-list" class="jobs-list"></div>
+        </section>
+
+        <!-- Add Note Tab -->
+        <section id="mtab-add" class="mtab-panel hidden">
+          <form id="add-doc-form" class="console-form">
+            <label class="field">
+              <span>Title</span>
+              <input id="doc-title" type="text" placeholder="e.g. Q2 Launch Plan" required />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>URL or Workspace Slug</span>
+                <input id="doc-url" type="text" placeholder="note://workspace/q2-launch-plan" required />
+              </label>
+              <label class="field">
+                <span>Category</span>
+                <select id="doc-category">
+                  <option value="notes">Notes</option>
+                  <option value="docs">Docs</option>
+                  <option value="web">Web</option>
+                  <option value="news">News</option>
+                  <option value="images">Images</option>
+                </select>
+              </label>
+            </div>
+            <label class="field">
+              <span>Tags (comma-separated)</span>
+              <input id="doc-tags" type="text" placeholder="planning, roadmap, launch" />
+            </label>
+            <label class="field">
+              <span>Summary (optional)</span>
+              <input id="doc-summary" type="text" placeholder="Short snippet shown in search results" />
+            </label>
+            <label class="field">
+              <span>Body Content</span>
+              <textarea id="doc-body" rows="5" placeholder="Write or paste content to index immediately…" required></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Index Document</button>
+              <span id="add-doc-status" class="status-text"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- Upload Tab -->
+        <section id="mtab-upload" class="mtab-panel hidden">
+          <form id="upload-form" class="console-form">
+            <div class="upload-dropzone" id="upload-dropzone">
+              <input id="upload-file" type="file" accept=".txt,.md,.markdown,.html,.htm,.csv,.json" required />
+              <p><strong>Choose a file</strong> (.md, .txt, .html, .csv, .json — max 2 MB)</p>
+              <p class="muted-small" id="upload-file-label">Extracted text is immediately searchable in PlanCloud.</p>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Category</span>
+                <select id="upload-category">
+                  <option value="notes">Notes</option>
+                  <option value="docs">Docs</option>
+                  <option value="web">Web</option>
+                  <option value="news">News</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Tags</span>
+                <input id="upload-tags" type="text" value="uploaded" />
+              </label>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="primary-btn">Upload &amp; Index</button>
+              <span id="upload-status" class="status-text"></span>
+            </div>
+          </form>
+        </section>
+
+        <!-- Indexed Pages Tab -->
+        <section id="mtab-manage" class="mtab-panel hidden">
+          <div class="manage-toolbar">
+            <span id="manage-count" class="muted-small"></span>
+            <button type="button" class="secondary-btn" id="recompute-pr-btn">Recompute PageRank</button>
+          </div>
+          <div id="manage-list" class="manage-list"></div>
+        </section>
+
+        <!-- Stats Tab -->
+        <section id="mtab-stats" class="mtab-panel hidden">
+          <div id="stats-grid" class="stats-grid"></div>
+          <div class="stats-split">
+            <div>
+              <div class="console-subhead">Top Domains</div>
+              <div id="stats-domains" class="mini-bars"></div>
+            </div>
+            <div>
+              <div class="console-subhead">Top Queries</div>
+              <div id="stats-queries" class="mini-bars"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================= DOCUMENT / IMAGE PREVIEW MODAL ======================= -->
+  <div id="preview-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="preview-title">
+    <div class="modal-card modal-md">
+      <div class="modal-header">
+        <div class="preview-meta">
+          <span id="preview-domain" class="preview-domain"></span>
+          <h2 id="preview-title"></h2>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="preview-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="preview-body"></div>
+    </div>
+  </div>
+
+  <!-- ======================= OPERATORS / ABOUT MODAL ======================= -->
+  <div id="operators-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="ops-title">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h2 id="ops-title">PlanCloud Search Operators</h2>
+        <button type="button" class="icon-btn" data-close-modal="operators-modal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="ops-intro">Combine natural language with crisp filters to narrow any search:</p>
+        <div class="ops-list">
+          <button type="button" class="ops-row" data-try-query='"inverted index"'><code>"inverted index"</code><span>Exact phrase match</span></button>
+          <button type="button" class="ops-row" data-try-query="site:plancloud.dev"><code>site:plancloud.dev</code><span>Restrict to one domain</span></button>
+          <button type="button" class="ops-row" data-try-query="type:docs bm25"><code>type:docs bm25</code><span>Filter by vertical tab</span></button>
+          <button type="button" class="ops-row" data-try-query="tag:roadmap"><code>tag:roadmap</code><span>Match indexed tag</span></button>
+          <button type="button" class="ops-row" data-try-query="after:2026-12-01"><code>after:2026-12-01</code><span>Published on/after date</span></button>
+          <button type="button" class="ops-row" data-try-query="search -legacy"><code>search -legacy</code><span>Exclude a term</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

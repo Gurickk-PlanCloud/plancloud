@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PlanCloud</title>
+  <meta name="description" content="PlanCloud — a fast, all-blue hybrid search engine combining local BM25 + PageRank indexing, custom notes, images, and live Wikipedia web search." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 44'%3E%3Cpath d='M36 22a6 6 0 0 1 5.6-5.98A9 9 0 0 1 58.6 19a6.5 6.5 0 0 1-.6 12.96H36z' fill='%2393c5fd'/%3E%3Cpath d='M16 39h30a9 9 0 0 0 1.4-17.89A13 13 0 0 0 22.8 18 10.5 10.5 0 0 0 16 39z' fill='%231a73e8'/%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface-elev: #ffffff;
+      --surface-muted: #f8f9fa;
+      --footer-bg: #f2f2f2;
+      --border: #dfe1e5;
+      --border-subtle: #ebebeb;
+      --ink: #202124;
+      --ink-secondary: #4d5156;
+      --ink-muted: #70757a;
+      --link: #1a73e8;
+      --accent: #1a73e8;
+      --accent-soft: #e8f0fe;
+      --pill-bg: #ffffff;
+      --pill-hover-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+      --mark-ink: #202124;
+      --danger: #d93025;
+      --success: #188038;
+      --pc-blue: #1a73e8;
+      --pc-blue-mid: #4285f4;
+      --pc-cloud-back: #93c5fd;
+      --font-sans: "Google Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    [data-theme="dark"] {
+      --bg: #202124;
+      --surface-elev: #303134;
+      --surface-muted: #28292c;
+      --footer-bg: #171717;
+      --border: #5f6368;
+      --border-subtle: #3c4043;
+      --ink: #e8eaed;
+      --ink-secondary: #bdc1c6;
+      --ink-muted: #9aa0a6;
+      --link: #8ab4f8;
+      --accent: #8ab4f8;
+      --accent-soft: rgba(138, 180, 248, 0.14);
+      --pill-bg: #303134;
+      --pill-hover-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+      --mark-ink: #ffffff;
+      --danger: #f28b82;
+      --success: #81c995;
+      --pc-blue: #60a5fa;
+      --pc-blue-mid: #8ab4f8;
+      --pc-cloud-back: #2563eb;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+      font-family: var(--font-body); font-size: 14px; line-height: 1.5;
+      -webkit-font-smoothing: antialiased; min-height: 100vh;
+    }
+    button, input, select, textarea { font-family: inherit; color: inherit; }
+    button { cursor: pointer; background: none; border: none; padding: 0; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .hidden { display: none !important; }
+
+    .brand-lockup { display: flex; flex-direction: column; align-items: center; margin-bottom: 26px; }
+    .cloud-emblem { display: block; overflow: visible; }
+    .cloud-emblem .cloud-back { fill: var(--pc-cloud-back); }
+    .cloud-emblem .cloud-front { fill: var(--pc-blue); stroke: var(--bg); stroke-width: 4.5; paint-order: stroke fill; }
+    .cloud-emblem-lg { width: clamp(118px, 18vw, 152px); height: auto; margin-bottom: 6px; }
+    .cloud-emblem-sm { width: 46px; height: auto; }
+    .serp-brand { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; flex-shrink: 0; padding: 2px 4px; }
+
+    .wordmark { font-family: var(--font-sans); font-weight: 700; letter-spacing: -0.03em; user-select: none; margin: 0; line-height: 1; color: var(--pc-blue); }
+    .wordmark-lg { font-size: clamp(2.8rem, 7vw, 4.4rem); }
+    .wordmark-sm { font-size: 1.05rem; }
+
+    .home-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .home-topbar { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; }
+    .topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; }
+    .nav-link { font-size: 13px; color: var(--ink); padding: 6px 4px; }
+    .nav-link:hover { text-decoration: underline; }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%; display: inline-flex;
+      align-items: center; justify-content: center; color: var(--ink-secondary);
+    }
+    .icon-btn:hover { background: var(--surface-muted); color: var(--ink); }
+    .avatar-btn {
+      width: 34px; height: 34px; border-radius: 50%; background: #1a73e8; color: #fff;
+      font-family: var(--font-sans); font-weight: 600; font-size: 14px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .home-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0 20px 10vh; }
+
+    .search-wrap { position: relative; width: 100%; }
+    .search-wrap-lg { max-width: 584px; }
+    .search-wrap-sm { max-width: 692px; flex: 1; min-width: 0; }
+    .search-pill {
+      display: flex; align-items: center; background: var(--pill-bg);
+      border: 1px solid var(--border); border-radius: 24px; min-height: 46px;
+      padding: 0 14px; gap: 8px; transition: box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .search-pill:hover, .search-pill:focus-within { box-shadow: var(--pill-hover-shadow); border-color: transparent; }
+    .search-pill.has-suggestions { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 1px solid var(--border-subtle); }
+    .search-icon { color: var(--ink-muted); display: inline-flex; align-items: center; flex-shrink: 0; }
+    .search-pill input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; font-size: 16px; padding: 10px 2px; color: var(--ink); }
+    .search-pill input::placeholder { color: var(--ink-muted); font-size: 14.5px; }
+    .pill-action { width: 32px; height: 32px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--ink-muted); flex-shrink: 0; }
+    .pill-action:hover { background: var(--surface-muted); color: var(--ink); }
+    .pill-action.submit-search-btn { color: var(--pc-blue); }
+    .pill-divider { width: 1px; height: 22px; background: var(--border-subtle); }
+
+    .suggestions-list {
+      position: absolute; left: 0; right: 0; top: 45px; background: var(--pill-bg);
+      border-radius: 0 0 24px 24px; box-shadow: 0 6px 14px rgba(32, 33, 36, 0.22);
+      list-style: none; margin: 0; padding: 6px 0 12px; z-index: 50; border-top: 1px solid var(--border-subtle);
+    }
+    .suggestion-item { display: flex; align-items: center; gap: 12px; padding: 7px 18px; font-size: 15px; cursor: pointer; }
+    .suggestion-item:hover, .suggestion-item.active { background: var(--surface-muted); }
+    .suggestion-kind { margin-left: auto; font-size: 11px; color: var(--ink-muted); text-transform: uppercase; }
+    .suggestions-footer { display: flex; justify-content: center; gap: 12px; padding: 12px 16px 4px; margin-top: 4px; }
+
+    .home-buttons { display: flex; justify-content: center; gap: 12px; margin-top: 26px; flex-wrap: wrap; }
+    .g-btn { background: var(--surface-muted); border: 1px solid transparent; border-radius: 4px; color: var(--ink); font-size: 14px; height: 36px; padding: 0 18px; }
+    .g-btn:hover { border-color: var(--border); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08); }
+    [data-theme="dark"] .g-btn { background: #303134; }
+
+    .home-quick-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; margin-top: 24px; max-width: 600px; }
+    .quick-label { font-size: 13px; color: var(--ink-muted); }
+    .quick-chip { font-size: 13px; color: var(--link); padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-subtle); }
+    .quick-chip:hover { background: var(--accent-soft); }
+
+    .home-footer { background: var(--footer-bg); color: var(--ink-muted); font-size: 13px; }
+    .footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 28px; }
+    .footer-row-top { border-bottom: 1px solid var(--border-subtle); }
+    .footer-links { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+    .footer-link { font-size: 13px; color: var(--ink-muted); }
+    .footer-link:hover { text-decoration: underline; color: var(--ink); }
+    .mode-inline { display: flex; align-items: center; gap: 10px; }
+    .mode-link { font-size: 13px; color: var(--ink-muted); padding: 2px 8px; border-radius: 4px; }
+    .mode-link.active { color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+
+    /* SERP */
+    .results-shell { min-height: 100vh; display: flex; flex-direction: column; }
+    .serp-header { position: sticky; top: 0; background: var(--bg); z-index: 40; border-bottom: 1px solid var(--border-subtle); }
+    .serp-header-top { display: flex; align-items: center; gap: 24px; padding: 14px 24px 8px; }
+    .serp-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-shrink: 0; }
+    .segmented-mode { display: inline-flex; background: var(--surface-muted); border: 1px solid var(--border-subtle); border-radius: 999px; padding: 2px; }
+    .seg-btn { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: 999px; color: var(--ink-secondary); }
+    .seg-btn.active { background: var(--surface-elev); color: var(--accent); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+
+    .serp-tabs-bar { padding-left: 168px; padding-right: 24px; overflow-x: auto; }
+    .serp-tabs { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .serp-tab { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: var(--ink-secondary); padding: 10px 12px 11px; border-bottom: 3px solid transparent; }
+    .serp-tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+    .tab-count { font-size: 11px; color: var(--ink-muted); }
+
+    .serp-main { flex: 1; display: grid; grid-template-columns: minmax(0, 652px) minmax(260px, 340px); gap: 56px; padding: 16px 24px 48px 168px; align-items: start; }
+    .serp-main.wide-grid { grid-template-columns: minmax(0, 1fr); padding-left: 24px; max-width: 1360px; }
+    .result-stats { font-size: 13px; color: var(--ink-muted); margin-bottom: 16px; }
+    .notice-banner { background: var(--accent-soft); color: var(--ink); font-size: 13px; padding: 8px 14px; border-radius: 8px; margin-bottom: 14px; }
+    .results-list { display: flex; flex-direction: column; gap: 24px; }
+    .result-card { max-width: 652px; }
+    .result-cite-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+    .favicon-circle { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-muted); border: 1px solid var(--border-subtle); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; text-transform: uppercase; flex-shrink: 0; }
+    .cite-meta { min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+    .cite-site { font-size: 13.5px; color: var(--ink); }
+    .cite-url { font-size: 12px; color: var(--ink-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .origin-badge { margin-left: auto; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--surface-muted); color: var(--ink-muted); border: 1px solid var(--border-subtle); }
+    .origin-badge.live-web { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .result-title { display: inline-block; font-size: 20px; line-height: 1.3; color: var(--link); margin: 2px 0 4px; text-align: left; }
+    .result-title:hover { text-decoration: underline; }
+    .result-title mark, .result-snippet mark { background: transparent; color: var(--mark-ink); font-weight: 600; }
+    .result-snippet { font-size: 14px; line-height: 1.56; color: var(--ink-secondary); margin: 0; }
+    .result-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; color: var(--ink-muted); }
+    .result-tag { font-size: 11.5px; color: var(--ink-secondary); background: var(--surface-muted); padding: 1px 8px; border-radius: 999px; }
+    .result-tag:hover { background: var(--accent-soft); color: var(--accent); }
+    .score-pill { font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--border-subtle); }
+    .preview-btn { font-size: 12px; color: var(--link); }
+    .preview-btn:hover { text-decoration: underline; }
+
+    .images-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px; }
+    .image-card { display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; border: 1px solid var(--border-subtle); background: var(--surface-elev); text-align: left; }
+    .image-card:hover { box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12); transform: translateY(-1px); }
+    .image-thumb-wrap { aspect-ratio: 16 / 10; background: var(--surface-muted); overflow: hidden; }
+    .image-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .image-card-meta { padding: 10px 12px; }
+    .image-card-domain { font-size: 11.5px; color: var(--ink-muted); }
+    .image-card-title { font-size: 13.5px; font-weight: 500; color: var(--ink); }
+
+    .knowledge-panel { border: 1px solid var(--border-subtle); border-radius: 14px; overflow: hidden; background: var(--surface-elev); position: sticky; top: 128px; }
+    .kp-hero { width: 100%; height: 156px; object-fit: cover; display: block; }
+    .kp-content { padding: 16px 18px 18px; }
+    .kp-title { font-family: var(--font-sans); font-size: 24px; font-weight: 500; margin: 0 0 2px; }
+    .kp-subtitle { font-size: 13px; color: var(--ink-muted); margin: 0 0 12px; }
+    .kp-desc { font-size: 13.5px; line-height: 1.55; color: var(--ink-secondary); margin: 0 0 14px; }
+    .kp-facts { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border-subtle); padding-top: 12px; margin-bottom: 14px; font-size: 13px; }
+    .kp-related-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .kp-chip { font-size: 12.5px; padding: 5px 11px; border-radius: 999px; background: var(--surface-muted); border: 1px solid var(--border-subtle); }
+    .kp-chip:hover { background: var(--accent-soft); color: var(--accent); }
+
+    .related-section { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--border-subtle); }
+    .related-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .related-pill { display: flex; align-items: center; gap: 10px; background: var(--surface-muted); border-radius: 999px; padding: 10px 16px; font-size: 14px; text-align: left; }
+    .related-pill:hover { background: var(--accent-soft); }
+
+    .pagination { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .page-word { font-family: var(--font-sans); font-size: 24px; font-weight: 700; color: var(--pc-blue); }
+    .page-buttons { display: flex; align-items: center; gap: 12px; }
+    .page-btn { font-size: 14px; color: var(--link); padding: 4px 8px; border-radius: 4px; }
+    .page-btn.active { color: var(--ink); font-weight: 600; }
+
+    .apps-popover {
+      position: fixed; top: 58px; right: 18px; width: 280px; background: var(--surface-elev);
+      border: 1px solid var(--border-subtle); border-radius: 18px; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+      padding: 14px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; z-index: 80;
+    }
+    .app-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border-radius: 12px; font-size: 12px; }
+    .app-tile:hover { background: var(--surface-muted); }
+    .tile-icon { width: 36px; height: 36px; border-radius: 50%; color: #fff; font-weight: 700; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; background: #1a73e8; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 100; }
+    .modal-card { background: var(--surface-elev); border: 1px solid var(--border-subtle); border-radius: 16px; width: 100%; max-width: 620px; max-height: 90vh; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 48px rgba(0, 0, 0, 0.28); }
+    .modal-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); }
+    .modal-header h2 { margin: 0; font-size: 18px; font-weight: 500; }
+    .modal-body { padding: 18px 20px; overflow-y: auto; }
+    .field { display: flex; flex-direction: column; gap: 5px; font-size: 13px; margin-bottom: 12px; }
+    .field input, .field select, .field textarea { border: 1px solid var(--border); background: var(--bg); border-radius: 8px; padding: 9px 12px; font-size: 14px; outline: none; }
+    .primary-btn { background: #1a73e8; color: #fff; font-size: 14px; font-weight: 500; padding: 9px 18px; border-radius: 6px; }
+    .preview-image { width: 100%; border-radius: 10px; margin-bottom: 14px; }
+    .preview-score-box { margin-top: 14px; padding: 12px; border-radius: 10px; background: var(--surface-muted); font-family: var(--font-mono); font-size: 12px; display: flex; flex-wrap: wrap; gap: 14px; }
+
+    @media (max-width: 1020px) {
+      .serp-tabs-bar, .serp-main { padding-left: 24px; }
+      .serp-main { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+      .knowledge-panel { position: static; max-width: 652px; }
+    }
+    @media (max-width: 680px) {
+      .serp-header-top { flex-wrap: wrap; gap: 10px; padding: 12px 16px 8px; }
+      .search-wrap-sm { order: 3; flex-basis: 100%; }
+      .segmented-mode { display: none; }
+      .serp-tabs-bar, .serp-main { padding-left: 16px; padding-right: 16px; }
+      .related-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body class="view-home">
+  <!-- HOME VIEW -->
+  <div id="home-view" class="home-shell">
+    <header class="home-topbar">
+      <div class="topbar-left">
+        <button type="button" class="nav-link" id="home-about-btn">About</button>
+        <button type="button" class="nav-link" id="home-add-btn">Add Note</button>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="nav-link" id="home-docs-link">Docs</button>
+        <button type="button" class="nav-link" id="home-images-link">Images</button>
+        <button type="button" class="icon-btn" id="home-theme-btn" title="Toggle theme"></button>
+        <button type="button" class="icon-btn" id="home-apps-btn" title="PlanCloud apps">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/></svg>
+        </button>
+        <button type="button" class="avatar-btn" id="home-avatar-btn" title="Add document">P</button>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <div class="brand-lockup">
+        <svg class="cloud-emblem cloud-emblem-lg" viewBox="0 0 140 86" fill="none" aria-hidden="true">
+          <path class="cloud-back" d="M74 53h46a13 13 0 0 0 2.1-25.83A18 18 0 0 0 88.2 21.5 14.5 14.5 0 0 0 74 53Z" />
+          <path class="cloud-front" d="M27 77h64a19 19 0 0 0 3.2-37.73A27 27 0 0 0 42.3 33.4 22 22 0 0 0 27 77Z" />
+        </svg>
+        <h1 class="wordmark wordmark-lg">PlanCloud</h1>
+      </div>
+
+      <form id="home-form" class="search-wrap search-wrap-lg" role="search" autocomplete="off">
+        <div class="search-pill" id="home-pill">
+          <span class="search-icon"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg></span>
+          <input id="home-input" type="text" placeholder="Search PlanCloud or live web (Hybrid mode)…" autofocus />
+          <button type="button" class="pill-action hidden" id="home-clear" title="Clear">✕</button>
+        </div>
+        <ul id="home-suggest" class="suggestions-list hidden" role="listbox"></ul>
+
+        <div class="home-buttons">
+          <button type="submit" class="g-btn">PlanCloud Search</button>
+          <button type="button" class="g-btn" id="lucky-btn">I'm Feeling Lucky</button>
+        </div>
+      </form>
+
+      <div class="home-quick-row">
+        <span class="quick-label">Try:</span>
+        <button type="button" class="quick-chip" data-q="plancloud">plancloud</button>
+        <button type="button" class="quick-chip" data-q="bm25">bm25</button>
+        <button type="button" class="quick-chip" data-q="cloud architecture">cloud architecture</button>
+        <button type="button" class="quick-chip" data-q="type:docs">type:docs</button>
+        <button type="button" class="quick-chip" data-q="roadmap">roadmap</button>
+      </div>
+    </main>
+
+    <footer class="home-footer">
+      <div class="footer-row footer-row-top">
+        <span id="home-summary">PlanCloud Index</span>
+        <div class="mode-inline">
+          <span>Search mode:</span>
+          <button type="button" class="mode-link active" data-mode="hybrid">Hybrid (Index + Wikipedia)</button>
+          <button type="button" class="mode-link" data-mode="local">Local Index</button>
+          <button type="button" class="mode-link" data-mode="web">Live Web</button>
+        </div>
+      </div>
+      <div class="footer-row">
+        <div class="footer-links">
+          <button type="button" class="footer-link" id="footer-ops-btn">Search Operators</button>
+          <button type="button" class="footer-link" id="footer-add-btn">Index a Note</button>
+        </div>
+        <span>PlanCloud Search · BM25 + PageRank + Live Web</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- RESULTS VIEW -->
+  <div id="results-view" class="results-shell hidden">
+    <header class="serp-header">
+      <div class="serp-header-top">
+        <button type="button" class="serp-brand" id="serp-logo" aria-label="PlanCloud home">
+          <svg class="cloud-emblem cloud-emblem-sm" viewBox="0 0 140 86" fill="none" aria-hidden="true">
+            <path class="cloud-back" d="M74 53h46a13 13 0 0 0 2.1-25.83A18 18 0 0 0 88.2 21.5 14.5 14.5 0 0 0 74 53Z" />
+            <path class="cloud-front" d="M27 77h64a19 19 0 0 0 3.2-37.73A27 27 0 0 0 42.3 33.4 22 22 0 0 0 27 77Z" />
+          </svg>
+          <span class="wordmark wordmark-sm">PlanCloud</span>
+        </button>
+
+        <form id="serp-form" class="search-wrap search-wrap-sm" role="search" autocomplete="off">
+          <div class="search-pill" id="serp-pill">
+            <input id="serp-input" type="text" placeholder="Search PlanCloud…" />
+            <button type="button" class="pill-action hidden" id="serp-clear" title="Clear">✕</button>
+            <span class="pill-divider"></span>
+            <button type="submit" class="pill-action submit-search-btn" title="Search">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+            </button>
+          </div>
+          <ul id="serp-suggest" class="suggestions-list hidden" role="listbox"></ul>
+        </form>
+
+        <div class="serp-actions">
+          <div class="segmented-mode">
+            <button type="button" class="seg-btn active" data-mode="hybrid">Hybrid</button>
+            <button type="button" class="seg-btn" data-mode="local">Local</button>
+            <button type="button" class="seg-btn" data-mode="web">Web</button>
+          </div>
+          <button type="button" class="icon-btn" id="serp-theme-btn" title="Toggle theme"></button>
+          <button type="button" class="avatar-btn" id="serp-add-btn" title="Add note">+</button>
+        </div>
+      </div>
+
+      <nav class="serp-tabs-bar">
+        <div class="serp-tabs">
+          <button type="button" class="serp-tab active" data-cat="all">All <span class="tab-count" id="cnt-all"></span></button>
+          <button type="button" class="serp-tab" data-cat="images">Images <span class="tab-count" id="cnt-images"></span></button>
+          <button type="button" class="serp-tab" data-cat="news">News <span class="tab-count" id="cnt-news"></span></button>
+          <button type="button" class="serp-tab" data-cat="docs">Docs <span class="tab-count" id="cnt-docs"></span></button>
+          <button type="button" class="serp-tab" data-cat="notes">Notes <span class="tab-count" id="cnt-notes"></span></button>
+          <button type="button" class="serp-tab" data-cat="web">Web <span class="tab-count" id="cnt-web"></span></button>
+        </div>
+      </nav>
+    </header>
+
+    <main class="serp-main">
+      <div>
+        <div id="stats-line" class="result-stats"></div>
+        <div id="web-notice" class="notice-banner hidden"></div>
+        <div id="results-list" class="results-list"></div>
+        <div id="related-box" class="related-section hidden">
+          <h2 style="font-size:18px;font-weight:400;margin:0 0 12px">Related searches</h2>
+          <div id="related-list" class="related-grid"></div>
+        </div>
+        <nav id="pagination" class="pagination hidden"></nav>
+      </div>
+      <aside id="kp-card" class="knowledge-panel hidden"></aside>
+    </main>
+  </div>
+
+  <!-- APP LAUNCHER -->
+  <div id="apps-popover" class="apps-popover hidden">
+    <button type="button" class="app-tile" data-act="home"><span class="tile-icon">P</span><span>Search</span></button>
+    <button type="button" class="app-tile" data-act="images"><span class="tile-icon">I</span><span>Images</span></button>
+    <button type="button" class="app-tile" data-act="news"><span class="tile-icon">N</span><span>News</span></button>
+    <button type="button" class="app-tile" data-act="docs"><span class="tile-icon">D</span><span>Docs</span></button>
+    <button type="button" class="app-tile" data-act="add"><span class="tile-icon">+</span><span>Add Note</span></button>
+    <button type="button" class="app-tile" data-act="ops"><span class="tile-icon">?</span><span>Operators</span></button>
+  </div>
+
+  <!-- ADD DOC MODAL -->
+  <div id="add-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Index a Note or Document</h2>
+        <button type="button" class="icon-btn" data-close="add-modal">✕</button>
+      </div>
+      <form id="add-form" class="modal-body">
+        <label class="field"><span>Title</span><input id="new-title" required placeholder="e.g. Q2 Launch Plan" /></label>
+        <label class="field"><span>URL or Slug</span><input id="new-url" required placeholder="note://workspace/q2-plan" /></label>
+        <label class="field"><span>Category</span>
+          <select id="new-cat"><option value="notes">Notes</option><option value="docs">Docs</option><option value="web">Web</option><option value="news">News</option></select>
+        </label>
+        <label class="field"><span>Tags</span><input id="new-tags" placeholder="planning, roadmap" /></label>
+        <label class="field"><span>Content</span><textarea id="new-body" rows="4" required></textarea></label>
+        <button type="submit" class="primary-btn">Index Document</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- PREVIEW MODAL -->
+  <div id="preview-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div><div id="prev-domain" style="font-size:12px;color:var(--ink-muted)"></div><h2 id="prev-title"></h2></div>
+        <button type="button" class="icon-btn" data-close="preview-modal">✕</button>
+      </div>
+      <div id="prev-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- OPERATORS MODAL -->
+  <div id="ops-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:440px">
+      <div class="modal-header"><h2>Search Operators</h2><button type="button" class="icon-btn" data-close="ops-modal">✕</button></div>
+      <div class="modal-body" style="display:flex;flex-direction:column;gap:8px">
+        <button type="button" class="related-pill ops-try" data-q='"inverted index"'><code>"inverted index"</code><span>Exact phrase</span></button>
+        <button type="button" class="related-pill ops-try" data-q="site:plancloud.dev"><code>site:plancloud.dev</code><span>Domain filter</span></button>
+        <button type="button" class="related-pill ops-try" data-q="type:docs bm25"><code>type:docs bm25</code><span>Vertical filter</span></button>
+        <button type="button" class="related-pill ops-try" data-q="tag:roadmap"><code>tag:roadmap</code><span>Tag filter</span></button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SEED_DOCS = [
+      { url: "https://plancloud.dev/overview", domain: "plancloud.dev", title: "PlanCloud — Unified Search Engine Architecture", category: "web", tags: ["plancloud", "search-engine", "architecture", "bm25", "pagerank"], published: "2026-12-20", pr: 1.0, body: "PlanCloud is a fast, transparent search engine built for both public web discovery and private knowledge bases. Every document is scored by weighted BM25 relevance, iterative PageRank link authority, freshness, and exact title matching." },
+      { url: "https://plancloud.dev/docs/query-operators", domain: "plancloud.dev", title: "Query Operators & Advanced Search Syntax", category: "docs", tags: ["plancloud", "operators", "syntax", "documentation"], published: "2026-12-19", pr: 0.91, body: "Wrap words in double quotes for exact phrase matching such as \"inverted index\", prefix exclusions with -legacy, use site:plancloud.dev for domain filtering, type:docs for vertical tabs, and tag:architecture for curated tags." },
+      { url: "https://plancloud.dev/docs/ranking-formula", domain: "plancloud.dev", title: "How PlanCloud Ranks Search Results", category: "docs", tags: ["ranking", "bm25", "pagerank", "algorithm", "documentation"], published: "2026-12-18", pr: 0.95, body: "Every result displays an inspectable score breakdown combining weighted BM25 field scores, iterative PageRank with damping factor d=0.85, freshness decay, and exact title match bonus." },
+      { url: "https://plancloud.dev/docs/crawler-guide", domain: "plancloud.dev", title: "Polite Web Crawler & robots.txt Guide", category: "docs", tags: ["crawler", "robots-txt", "security", "documentation"], published: "2026-12-15", pr: 0.84, body: "PlanCloud's breadth-first crawler validates URLs, blocks loopback/private IP ranges against SSRF, checks robots.txt, and extracts titles, snippets, and outbound links." },
+      { url: "https://plancloud.dev/news/v1-launch", domain: "plancloud.dev", title: "PlanCloud 1.0 Launches with Hybrid Local + Live Web Search", category: "news", tags: ["plancloud", "launch", "release", "news"], published: "2026-12-21", pr: 0.88, body: "PlanCloud 1.0 debuts with a calm all-blue cloud identity blending local BM25 + PageRank indexing, custom notes, generated visual search, and live Wikipedia metasearch." },
+      { url: "https://plancloud.dev/images/cloud-architecture-diagram", domain: "plancloud.dev", title: "PlanCloud Cloud Architecture Blueprint", category: "images", tags: ["architecture", "cloud", "diagram", "design"], image: "./assets/plancloud_arch_diagram.jpg", published: "2026-12-19", pr: 0.82, body: "Minimalist isometric illustration of distributed cloud nodes, API routing, search index shards, and storage replication." },
+      { url: "https://plancloud.dev/images/inverted-index-graph", domain: "plancloud.dev", title: "Inverted Index & Knowledge Graph Visualization", category: "images", tags: ["index", "graph", "search-engine", "pagerank"], image: "./assets/plancloud_search_index.jpg", published: "2026-12-18", pr: 0.81, body: "Editorial graphic showing document cards flowing into linked semantic entity nodes inside a modern search engine." },
+      { url: "https://plancloud.dev/images/planning-workspace", domain: "plancloud.dev", title: "Minimalist Product Planning Workspace", category: "images", tags: ["planning", "workspace", "wireframe", "design"], image: "./assets/plancloud_planning_desk.jpg", published: "2026-12-16", pr: 0.79, body: "Daylight studio view of wireframes, roadmap sketches, and laptop setup for focused technical planning." },
+      { url: "https://plancloud.dev/images/horizon-above-clouds", domain: "plancloud.dev", title: "Morning Horizon Above Cumulus Clouds", category: "images", tags: ["cloud", "sky", "horizon", "minimalist"], image: "./assets/plancloud_sky_horizon.jpg", published: "2026-12-14", pr: 0.78, body: "Crisp aerial photography of sunlit cumulus clouds and cerulean sky evoking calm clarity and cloud scale." },
+      { url: "https://sqlite.org/fts5.html", domain: "sqlite.org", title: "SQLite FTS5 Extension — Full-Text Search Guide", category: "docs", tags: ["sqlite", "fts5", "bm25", "inverted-index"], published: "2026-11-12", pr: 0.93, body: "FTS5 maintains an inverted index of tokens mapped to document positions, supporting boolean logic, phrase queries, prefix matching, and weighted bm25() ranking." },
+      { url: "https://en.wikipedia.org/wiki/PageRank", domain: "en.wikipedia.org", title: "PageRank Algorithm — Link Graph Authority Analysis", category: "web", tags: ["pagerank", "algorithm", "graph", "ranking"], published: "2026-09-18", pr: 0.96, body: "PageRank assigns an authority score to every node in a directed hyperlink graph using a random-surfer damping factor of 0.85." },
+      { url: "https://en.wikipedia.org/wiki/Okapi_BM25", domain: "en.wikipedia.org", title: "Okapi BM25 — Probabilistic Relevance Ranking", category: "web", tags: ["bm25", "information-retrieval", "ranking"], published: "2026-09-10", pr: 0.94, body: "Okapi BM25 applies term-frequency saturation and document length normalization so concise, relevant documents rank above bloated pages." },
+      { url: "https://cloud.google.com/architecture", domain: "cloud.google.com", title: "Cloud Architecture Center — Reference Patterns", category: "web", tags: ["cloud", "architecture", "distributed-systems"], published: "2026-11-05", pr: 0.89, body: "Scalable cloud architecture patterns covering multi-region load balancing, zero-trust networking, event-driven pipelines, and distributed caching." },
+      { url: "https://techdaily.example/hybrid-search", domain: "techdaily.example", title: "Why Hybrid Search Beats Pure Vector Search for Exact Queries", category: "news", tags: ["bm25", "hybrid-search", "benchmark", "news"], published: "2026-12-08", pr: 0.72, body: "Benchmarks show BM25 lexical matching remains essential for error codes, identifiers, filenames, and domain operators." },
+      { url: "note://workspace/q1-2027-roadmap", domain: "workspace.local", title: "Q1 2027 PlanCloud Roadmap & Milestones", category: "notes", tags: ["roadmap", "planning", "plancloud", "notes"], published: "2026-12-20", pr: 0.79, body: "Milestone 1: Scheduled background recrawls. Milestone 2: Hybrid vector reranking via Reciprocal Rank Fusion. Milestone 3: Shared team workspaces." },
+      { url: "note://workspace/search-quality-checklist", domain: "workspace.local", title: "Search Quality Evaluation Checklist", category: "notes", tags: ["quality", "testing", "notes"], published: "2026-12-16", pr: 0.68, body: "Verify single-word queries, exact quoted phrases, negative exclusions, precision@5, typo suggestions, and XSS-safe snippet highlighting." }
+    ];
+
+    const ENTITIES = [
+      { title: "PlanCloud", subtitle: "Hybrid Search Engine", triggers: ["plancloud", "search engine"], image: "./assets/plancloud_sky_horizon.jpg", desc: "All-blue search platform combining BM25 + PageRank local indexing, private notes, visual search, and live Wikipedia metasearch.", facts: [["Engine", "BM25 + PageRank"], ["Live Web", "Wikipedia Search API"], ["Theme", "Light & Dark Mode"]], related: ["bm25", "pagerank", "type:docs", "roadmap"] },
+      { title: "Okapi BM25", subtitle: "Information Retrieval", triggers: ["bm25", "okapi bm25"], image: "./assets/plancloud_search_index.jpg", desc: "Probabilistic ranking function weighting inverse document frequency, term saturation, and length normalization.", facts: [["Used In", "PlanCloud, SQLite FTS5, Lucene"]], related: ["pagerank", "sqlite fts5", "plancloud"] },
+      { title: "PageRank", subtitle: "Graph Algorithm", triggers: ["pagerank", "authority"], image: "./assets/plancloud_search_index.jpg", desc: "Measures page importance recursively from incoming and outgoing links using a 0.85 damping factor.", facts: [["Damping", "d = 0.85"]], related: ["bm25", "cloud architecture"] },
+      { title: "Cloud Architecture", subtitle: "Engineering Patterns", triggers: ["cloud architecture", "cloud", "architecture"], image: "./assets/plancloud_arch_diagram.jpg", desc: "Reference blueprint for resilient, observable, scalable cloud systems.", facts: [["Pillars", "Reliability · Security · Speed"]], related: ["plancloud", "roadmap"] }
+    ];
+
+    const BLUE_COLORS = ["#1a73e8", "#2563eb", "#0284c7", "#3b82f6", "#1d4ed8", "#0369a1"];
+    const SUN_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>`;
+    const MOON_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>`;
+
+    const customDocs = JSON.parse(localStorage.getItem("plancloud_custom_docs") || "[]");
+    const getAllDocs = () => [...customDocs, ...SEED_DOCS];
+    const state = { query: "", cat: "all", mode: localStorage.getItem("plancloud_mode") || "hybrid", page: 1, theme: localStorage.getItem("plancloud_theme") || "light" };
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+    function applyTheme(t) {
+      state.theme = t === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      localStorage.setItem("plancloud_theme", state.theme);
+      const icon = state.theme === "dark" ? SUN_SVG : MOON_SVG;
+      document.getElementById("home-theme-btn").innerHTML = icon;
+      document.getElementById("serp-theme-btn").innerHTML = icon;
+    }
+
+    function applyMode(m) {
+      state.mode = ["hybrid", "local", "web"].includes(m) ? m : "hybrid";
+      localStorage.setItem("plancloud_mode", state.mode);
+      document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("active", b.dataset.mode === state.mode));
+    }
+
+    function parseQuery(raw) {
+      const phrases = [], excludes = [], sites = [], tags = [], terms = [];
+      let type = null;
+      const rem = raw.replace(/"([^"]+)"/g, (_, p) => { phrases.push(p.trim().toLowerCase()); return " "; });
+      rem.split(/\s+/).filter(Boolean).forEach((tok) => {
+        const l = tok.toLowerCase();
+        if (l.startsWith("site:")) sites.push(l.slice(5));
+        else if (l.startsWith("type:") || l.startsWith("in:")) type = l.split(":")[1];
+        else if (l.startsWith("tag:")) tags.push(l.slice(4));
+        else if (l.startsWith("-") && l.length > 1) excludes.push(l.slice(1));
+        else terms.push(l);
+      });
+      return { phrases, excludes, sites, tags, terms, type };
+    }
+
+    function highlight(text, words) {
+      const out = esc(text);
+      const uniq = [...new Set(words.filter((w) => w.length >= 2))].sort((a, b) => b.length - a.length);
+      if (!uniq.length) return out;
+      return out.replace(new RegExp("(" + uniq.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi"), "<mark>$1</mark>");
+    }
+
+    async function fetchWiki(query) {
+      const clean = query.replace(/\b(site|type|in|tag):\S+/gi, "").replace(/-\S+/g, "").trim();
+      if (!clean) return { results: [], status: "skipped" };
+      try {
+        const url = `https://en.wikipedia.org/w/api.php?action=query&list=search&format=json&origin=*&srlimit=6&srsearch=${encodeURIComponent(clean)}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        const items = data?.query?.search || [];
+        return {
+          status: "online",
+          results: items.map((it, i) => ({
+            url: `https://en.wikipedia.org/wiki/${encodeURIComponent(it.title.replace(/ /g, "_"))}`,
+            domain: "en.wikipedia.org",
+            title: it.title,
+            category: "web",
+            tags: ["wikipedia", "live-web"],
+            published: (it.timestamp || "2026").slice(0, 10),
+            body: it.snippet.replace(/<[^>]+>/g, ""),
+            origin: "web",
+            score: { total: 4.1 - i * 0.2, bm25: 2.8 - i * 0.2, authority: 1.3 },
+          })),
+        };
+      } catch {
+        return { results: [], status: "offline" };
+      }
+    }
+
+    async function runSearch(query, catOverride, page = 1) {
+      const t0 = performance.now();
+      state.query = (query ?? "").trim();
+      const parsed = parseQuery(state.query);
+      state.cat = parsed.type || catOverride || state.cat || "all";
+      state.page = page;
+
+      document.getElementById("home-input").value = state.query;
+      document.getElementById("serp-input").value = state.query;
+      document.getElementById("home-view").classList.add("hidden");
+      document.getElementById("results-view").classList.remove("hidden");
+      document.querySelectorAll(".serp-tab").forEach((b) => b.classList.toggle("serp-tab-active", b.dataset.cat === state.cat) || b.classList.toggle("active", b.dataset.cat === state.cat));
+      hideSuggest("home"); hideSuggest("serp");
+
+      const terms = [...parsed.terms, ...parsed.phrases];
+      const docs = getAllDocs();
+      const catCounts = { all: 0, images: 0, news: 0, docs: 0, notes: 0, web: 0 };
+
+      const matchedAllCats = docs.map((d) => {
+        const blob = `${d.title} ${d.body} ${d.tags.join(" ")} ${d.domain}`.toLowerCase();
+        if (parsed.sites.some((s) => !d.domain.toLowerCase().includes(s))) return null;
+        if (parsed.tags.some((tg) => !d.tags.some((x) => x.includes(tg)))) return null;
+        if (parsed.excludes.some((ex) => blob.includes(ex))) return null;
+        if (parsed.phrases.some((ph) => !blob.includes(ph))) return null;
+        let bm25 = 0;
+        if (parsed.terms.length) {
+          let ok = true;
+          parsed.terms.forEach((t) => {
+            const it = (d.title.toLowerCase().match(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
+            const ib = (d.body.toLowerCase().match(new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g")) || []).length;
+            const ig = d.tags.some((tg) => tg.includes(t)) ? 1 : 0;
+            if (!it && !ib && !ig && !d.domain.includes(t)) ok = false;
+            bm25 += it * 3.2 + ig * 1.8 + Math.min(3, ib) * 0.7;
+          });
+          if (!ok) return null;
+        }
+        catCounts[d.category] = (catCounts[d.category] || 0) + 1;
+        catCounts.all += 1;
+        return { ...d, origin: "local", score: { total: bm25 + d.pr * 1.5, bm25, authority: d.pr * 1.5 } };
+      }).filter(Boolean);
+
+      let localHits = state.cat === "all" ? matchedAllCats : matchedAllCats.filter((d) => d.category === state.cat);
+      let webHits = [];
+      let webNotice = "";
+      if (state.mode !== "local" && state.query && (state.cat === "all" || state.cat === "web")) {
+        const w = await fetchWiki(state.query);
+        webHits = w.results;
+        if (w.status === "offline") webNotice = "Live Wikipedia search could not be reached right now; showing local PlanCloud results.";
+      }
+
+      let merged = state.mode === "web" ? webHits : [...localHits, ...webHits];
+      merged.sort((a, b) => b.score.total - a.score.total);
+
+      Object.entries(catCounts).forEach(([k, v]) => {
+        const el = document.getElementById(`cnt-${k}`);
+        if (el) el.textContent = v ? `(${v})` : "";
+      });
+
+      const isImages = state.cat === "images";
+      document.querySelector(".serp-main").classList.toggle("wide-grid", isImages);
+
+      const perPage = 10;
+      const totalPages = Math.max(1, Math.ceil(merged.length / perPage));
+      const slice = merged.slice((page - 1) * perPage, page * perPage);
+      const sec = ((performance.now() - t0) / 1000).toFixed(3);
+      document.getElementById("stats-line").textContent = `About ${merged.length} results (${sec} seconds) · ${state.mode} mode`;
+
+      const noticeEl = document.getElementById("web-notice");
+      noticeEl.textContent = webNotice;
+      noticeEl.classList.toggle("hidden", !webNotice);
+
+      const list = document.getElementById("results-list");
+      if (!slice.length) {
+        list.innerHTML = `<div style="padding:18px;border:1px solid var(--border);border-radius:12px">No results matched <strong>${esc(state.query)}</strong>. Try <button class="quick-chip" id="empty-reset">plancloud</button>.</div>`;
+        document.getElementById("empty-reset").onclick = () => runSearch("plancloud", "all");
+      } else if (isImages) {
+        list.innerHTML = `<div class="images-grid">${slice.map((r, i) => `
+          <button type="button" class="image-card" data-i="${i}">
+            <div class="image-thumb-wrap"><img src="${esc(r.image || "./assets/plancloud_arch_diagram.jpg")}" alt="${esc(r.title)}" /></div>
+            <div class="image-card-meta"><div class="image-card-domain">${esc(r.domain)}</div><div class="image-card-title">${esc(r.title)}</div></div>
+          </button>`).join("")}</div>`;
+        list.querySelectorAll(".image-card").forEach((b) => b.onclick = () => openPreview(slice[Number(b.dataset.i)]));
+      } else {
+        list.innerHTML = slice.map((r, i) => {
+          const c = BLUE_COLORS[r.domain.length % BLUE_COLORS.length];
+          const isExt = r.url.startsWith("http");
+          return `
+            <article class="result-card">
+              <div class="result-cite-row">
+                <span class="favicon-circle" style="color:${c}">${esc(r.domain[0])}</span>
+                <div class="cite-meta"><span class="cite-site">${esc(r.domain)}</span><span class="cite-url">${esc(r.url.replace(/^https?:\/\//, ""))}</span></div>
+                <span class="origin-badge ${r.origin === "web" ? "live-web" : ""}">${r.origin === "web" ? "Live Web" : esc(r.category)}</span>
+              </div>
+              ${isExt ? `<a class="result-title" href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${highlight(r.title, terms)}</a>`
+                      : `<button type="button" class="result-title prev-btn" data-i="${i}">${highlight(r.title, terms)}</button>`}
+              <p class="result-snippet"><span style="color:var(--ink-muted)">${esc(r.published)} — </span>${highlight(r.body, terms)}</p>
+              <div class="result-foot">
+                <button type="button" class="preview-btn prev-btn" data-i="${i}">Quick preview</button>
+                <span class="score-pill">Score ${r.score.total.toFixed(2)}</span>
+                ${r.tags.slice(0, 3).map((t) => `<button type="button" class="result-tag" data-t="${esc(t)}">#${esc(t)}</button>`).join("")}
+              </div>
+            </article>`;
+        }).join("");
+        list.querySelectorAll(".prev-btn").forEach((b) => b.onclick = () => openPreview(slice[Number(b.dataset.i)]));
+        list.querySelectorAll(".result-tag").forEach((b) => b.onclick = () => runSearch(`tag:${b.dataset.t}`, "all"));
+      }
+
+      const ql = state.query.toLowerCase();
+      const ent = !isImages && ENTITIES.find((e) => e.triggers.some((tr) => ql && (ql === tr || ql.includes(tr))));
+      const kp = document.getElementById("kp-card");
+      if (ent) {
+        kp.innerHTML = `
+          ${ent.image ? `<img class="kp-hero" src="${esc(ent.image)}" alt="${esc(ent.title)}" />` : ""}
+          <div class="kp-content">
+            <h2 class="kp-title">${esc(ent.title)}</h2>
+            <p class="kp-subtitle">${esc(ent.subtitle)}</p>
+            <p class="kp-desc">${esc(ent.desc)}</p>
+            <div class="kp-facts">${ent.facts.map(([k, v]) => `<div><strong>${esc(k)}:</strong> <span style="color:var(--ink-secondary)">${esc(v)}</span></div>`).join("")}</div>
+            <div class="kp-related-row">${ent.related.map((rq) => `<button type="button" class="kp-chip" data-q="${esc(rq)}">${esc(rq)}</button>`).join("")}</div>
+          </div>`;
+        kp.classList.remove("hidden");
+        kp.querySelectorAll(".kp-chip").forEach((b) => b.onclick = () => runSearch(b.dataset.q, "all"));
+      } else kp.classList.add("hidden");
+
+      const rel = [...new Set([...(ent?.related || []), "plancloud", "bm25", "pagerank", "cloud architecture", "type:docs", "roadmap"])].filter((x) => x.toLowerCase() !== ql).slice(0, 4);
+      document.getElementById("related-list").innerHTML = rel.map((rq) => `<button type="button" class="related-pill rel-go" data-q="${esc(rq)}"><span>⌕</span><span>${esc(rq)}</span></button>`).join("");
+      document.getElementById("related-box").classList.toggle("hidden", isImages);
+      document.querySelectorAll(".rel-go").forEach((b) => b.onclick = () => runSearch(b.dataset.q, "all"));
+
+      const pag = document.getElementById("pagination");
+      if (totalPages > 1) {
+        pag.innerHTML = `<div class="page-word">PlanCloud</div><div class="page-buttons">${Array.from({ length: totalPages }, (_, i) => `<button type="button" class="page-btn ${i + 1 === page ? "active" : ""}" data-p="${i + 1}">${i + 1}</button>`).join("")}</div>`;
+        pag.classList.remove("hidden");
+        pag.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => runSearch(state.query, state.cat, Number(b.dataset.p)));
+      } else pag.classList.add("hidden");
+    }
+
+    function openPreview(r) {
+      document.getElementById("prev-domain").textContent = `${r.domain} · ${r.category} · ${r.published}`;
+      document.getElementById("prev-title").textContent = r.title;
+      document.getElementById("prev-body").innerHTML = `
+        ${r.image ? `<img class="preview-image" src="${esc(r.image)}" alt="${esc(r.title)}" />` : ""}
+        <p style="white-space:pre-wrap;line-height:1.65">${esc(r.body)}</p>
+        <div class="preview-score-box"><span>Total: ${r.score.total.toFixed(2)}</span><span>BM25: ${r.score.bm25.toFixed(2)}</span><span>PageRank: ${r.score.authority.toFixed(2)}</span></div>
+        ${r.url.startsWith("http") ? `<p><a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open original URL ↗</a></p>` : ""}`;
+      document.getElementById("preview-modal").classList.remove("hidden");
+    }
+
+    function showSuggest(which, val) {
+      const box = document.getElementById(`${which}-suggest`);
+      const pill = document.getElementById(`${which}-pill`);
+      const v = val.trim().toLowerCase();
+      const pool = ["plancloud", "bm25", "pagerank", "cloud architecture", "sqlite fts5", "roadmap", "type:docs", "type:images", "site:plancloud.dev", ...getAllDocs().map((d) => d.title)];
+      const items = [...new Set(pool.filter((x) => !v || x.toLowerCase().includes(v)))].slice(0, 6);
+      if (!items.length) return hideSuggest(which);
+      box.innerHTML = items.map((s) => `<li class="suggestion-item" data-s="${esc(s)}"><span>⌕</span><span>${esc(s)}</span></li>`).join("") +
+        (which === "home" ? `<li class="suggestions-footer"><button type="button" class="g-btn" data-act="go">PlanCloud Search</button><button type="button" class="g-btn" data-act="lucky">I'm Feeling Lucky</button></li>` : "");
+      box.classList.remove("hidden");
+      pill.classList.add("has-suggestions");
+      box.querySelectorAll(".suggestion-item").forEach((li) => li.onmousedown = (e) => { e.preventDefault(); runSearch(li.dataset.s, "all"); });
+      box.querySelectorAll("[data-act]").forEach((b) => b.onmousedown = (e) => {
+        e.preventDefault();
+        if (b.dataset.act === "lucky") document.getElementById("lucky-btn").click();
+        else runSearch(document.getElementById("home-input").value, "all");
+      });
+    }
+    function hideSuggest(w) {
+      document.getElementById(`${w}-suggest`).classList.add("hidden");
+      document.getElementById(`${w}-pill`).classList.remove("has-suggestions");
+    }
+
+    function updateSummary() {
+      document.getElementById("home-summary").textContent = `PlanCloud Index · ${getAllDocs().length} local documents + Live Wikipedia`;
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      applyTheme(state.theme);
+      applyMode(state.mode);
+      updateSummary();
+
+      ["home", "serp"].forEach((w) => {
+        const inp = document.getElementById(`${w}-input`);
+        const clr = document.getElementById(`${w}-clear`);
+        inp.addEventListener("input", () => { clr.classList.toggle("hidden", !inp.value); showSuggest(w, inp.value); });
+        inp.addEventListener("focus", () => showSuggest(w, inp.value));
+        inp.addEventListener("blur", () => setTimeout(() => hideSuggest(w), 120));
+        clr.onclick = () => { inp.value = ""; clr.classList.add("hidden"); inp.focus(); };
+      });
+
+      document.getElementById("home-form").onsubmit = (e) => { e.preventDefault(); runSearch(document.getElementById("home-input").value, "all"); };
+      document.getElementById("serp-form").onsubmit = (e) => { e.preventDefault(); runSearch(document.getElementById("serp-input").value); };
+      document.getElementById("lucky-btn").onclick = () => {
+        const pool = ["plancloud", "bm25", "cloud architecture", "roadmap", "pagerank"];
+        runSearch(document.getElementById("home-input").value.trim() || pool[Math.floor(Math.random() * pool.length)], "all");
+      };
+      document.getElementById("serp-logo").onclick = () => { document.getElementById("results-view").classList.add("hidden"); document.getElementById("home-view").classList.remove("hidden"); };
+      document.getElementById("home-about-btn").onclick = () => runSearch("plancloud", "all");
+      document.getElementById("home-docs-link").onclick = () => runSearch("", "docs");
+      document.getElementById("home-images-link").onclick = () => runSearch("", "images");
+      document.getElementById("home-theme-btn").onclick = () => applyTheme(state.theme === "dark" ? "light" : "dark");
+      document.getElementById("serp-theme-btn").onclick = () => applyTheme(state.theme === "dark" ? "light" : "dark");
+      ["home-add-btn", "home-avatar-btn", "footer-add-btn", "serp-add-btn"].forEach((id) => document.getElementById(id).onclick = () => document.getElementById("add-modal").classList.remove("hidden"));
+      document.getElementById("footer-ops-btn").onclick = () => document.getElementById("ops-modal").classList.remove("hidden");
+      document.querySelectorAll(".quick-chip").forEach((b) => b.onclick = () => runSearch(b.dataset.q, "all"));
+      document.querySelectorAll(".ops-try").forEach((b) => b.onclick = () => { document.getElementById("ops-modal").classList.add("hidden"); runSearch(b.dataset.q, "all"); });
+      document.querySelectorAll(".serp-tab").forEach((b) => b.onclick = () => runSearch(state.query, b.dataset.cat));
+      document.querySelectorAll("[data-mode]").forEach((b) => b.onclick = () => { applyMode(b.dataset.mode); if (!document.getElementById("results-view").classList.contains("hidden")) runSearch(state.query, state.cat); });
+      document.querySelectorAll("[data-close]").forEach((b) => b.onclick = () => document.getElementById(b.dataset.close).classList.add("hidden"));
+
+      const pop = document.getElementById("apps-popover");
+      document.getElementById("home-apps-btn").onclick = (e) => { e.stopPropagation(); pop.classList.toggle("hidden"); };
+      document.addEventListener("click", (e) => { if (!pop.contains(e.target)) pop.classList.add("hidden"); });
+      pop.querySelectorAll(".app-tile").forEach((t) => t.onclick = () => {
+        pop.classList.add("hidden");
+        const a = t.dataset.act;
+        if (a === "add") document.getElementById("add-modal").classList.remove("hidden");
+        else if (a === "ops") document.getElementById("ops-modal").classList.remove("hidden");
+        else if (["images", "news", "docs"].includes(a)) runSearch("", a);
+      });
+
+      document.getElementById("add-form").onsubmit = (e) => {
+        e.preventDefault();
+        const url = document.getElementById("new-url").value.trim();
+        let domain = "workspace.local";
+        try { if (url.startsWith("http")) domain = new URL(url).hostname.replace(/^www\./, ""); } catch {}
+        customDocs.unshift({
+          url, domain,
+          title: document.getElementById("new-title").value.trim(),
+          category: document.getElementById("new-cat").value,
+          tags: document.getElementById("new-tags").value.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean),
+          published: new Date().toISOString().slice(0, 10),
+          pr: 0.85,
+          body: document.getElementById("new-body").value.trim(),
+        });
+        localStorage.setItem("plancloud_custom_docs", JSON.stringify(customDocs));
+        updateSummary();
+        const q = document.getElementById("new-title").value.trim().split(" ")[0];
+        e.target.reset();
+        document.getElementById("add-modal").classList.add("hidden");
+        runSearch(q, "all");
+      };
+    });
+  </script>
+</body>
+</html>
