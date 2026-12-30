@@ -1,0 +1,1 @@
+{"name":"token","private":true,"scripts":{"deploy":"wrangler deploy","dev":"wrangler dev"},"type":"module"}
